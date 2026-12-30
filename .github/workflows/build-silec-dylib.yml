@@ -9,13 +9,9 @@ on:
       - ".github/workflows/build-silec-dylib.yml"
   workflow_dispatch:
 
-concurrency:
-  group: silec-dylib-build
-  cancel-in-progress: false
-
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 30
     env:
       THEOS: ${{ github.workspace }}/theos
