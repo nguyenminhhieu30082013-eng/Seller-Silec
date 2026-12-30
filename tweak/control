@@ -1,0 +1,9 @@
+Package: com.silec.keyauth
+Name: Si Lếc KEY
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: KEY verification for Si Lếc.
+Maintainer: Si Lếc
+Author: Si Lếc
+Section: Tweaks
+Depends: firmware (>= 15.0)
