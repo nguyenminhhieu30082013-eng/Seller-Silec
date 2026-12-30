@@ -32,7 +32,6 @@ static UIViewController *SilecTopController(void) {
         }
         if (window) break;
     }
-    if (!window) window = UIApplication.sharedApplication.keyWindow;
     UIViewController *vc = window.rootViewController;
     while (vc.presentedViewController) vc = vc.presentedViewController;
     return vc;
