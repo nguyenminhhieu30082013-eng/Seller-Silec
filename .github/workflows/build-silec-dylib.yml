@@ -2,32 +2,46 @@ name: Build Si Lếc Dylib
 
 on:
   push:
+    branches:
+      - main
     paths:
       - "tweak/**"
       - ".github/workflows/build-silec-dylib.yml"
   workflow_dispatch:
 
+concurrency:
+  group: silec-dylib-build
+  cancel-in-progress: false
+
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-15
+    timeout-minutes: 30
     env:
       THEOS: ${{ github.workspace }}/theos
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
 
+      - name: Install build dependencies
+        run: |
+          brew update
+          brew install ldid dpkg
+
       - name: Install Theos and SDKs
         run: |
-          brew install ldid dpkg
           git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
           git clone --depth 1 https://github.com/theos/sdks.git "$THEOS/sdks"
 
       - name: Build dylib
         run: |
-          make -C tweak package
+          make -C tweak clean package
           mkdir -p output
-          find tweak/.theos -name 'SiLecKey.dylib' -exec cp {} output/SiLecKey.dylib \;
+          DYLIB="$(find tweak/.theos -type f -name 'SiLecKey.dylib' -print -quit)"
+          test -n "$DYLIB"
+          cp "$DYLIB" output/SiLecKey.dylib
           test -s output/SiLecKey.dylib
+          file output/SiLecKey.dylib
 
       - name: Upload dylib artifact
         uses: actions/upload-artifact@v4
