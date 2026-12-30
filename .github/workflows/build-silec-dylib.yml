@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: macos-15
     timeout-minutes: 30
     env:
       THEOS: ${{ github.workspace }}/theos
@@ -31,7 +31,6 @@ jobs:
       - name: Install Theos and SDKs
         run: |
           git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
-          git clone --depth 1 https://github.com/theos/sdks.git "$THEOS/sdks"
 
       - name: Build dylib
         run: |
