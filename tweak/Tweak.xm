@@ -95,16 +95,6 @@ static void SilecShowPrompt(void) {
 }
 
 
-%hook UIWindow
-- (void)makeKeyAndVisible {
-    %orig;
-    if (![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.mobile.silecbanfile"]) return;
-    // Present the full-screen KEY gate in the same launch call stack, before the
-    // first normal app frame can be interacted with or displayed.
-    SilecShowPrompt();
-}
-%end
-
 
 %ctor {
     @autoreleasepool {
