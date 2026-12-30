@@ -74,6 +74,7 @@ footer{text-align:center;margin-top:20px;color:#76678c;font-size:9px;letter-spac
    if(!response.ok||data.ok!==true)throw new Error(data.message||"KEY không hợp lệ hoặc đã hết hạn.");
    status.className="status ok";status.textContent=data.message||"Xác thực KEY thành công.";
    button.textContent="XÁC THỰC THÀNH CÔNG ✓";
+   if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.silecAuth){window.webkit.messageHandlers.silecAuth.postMessage({ok:true});}
   }catch(error){
    status.className="status err";status.textContent=error&&error.message?error.message:"Không thể kết nối máy chủ. Vui lòng thử lại.";
    button.disabled=false;button.textContent="XÁC THỰC KEY →";
