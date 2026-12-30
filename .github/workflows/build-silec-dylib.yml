@@ -1,0 +1,54 @@
+name: Build Si Lếc Dylib
+
+on:
+  workflow_dispatch:
+    inputs:
+      worker_url:
+        description: "Cloudflare Worker base URL (for example https://seller-silec.example.workers.dev)"
+        required: true
+        type: string
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Theos
+        uses: actions/checkout@v4
+        with:
+          repository: theos/theos
+          ref: master
+          path: theos
+
+      - name: Install toolchain
+        run: |
+          brew install ldid
+          git clone --depth 1 https://github.com/theos/sdks.git "$THEOS/sdks"
+        env:
+          THEOS: ${{ github.workspace }}/theos
+
+      - name: Validate Worker URL and build
+        env:
+          THEOS: ${{ github.workspace }}/theos
+          WORKER_URL: ${{ inputs.worker_url }}
+        run: |
+          case "$WORKER_URL" in
+            https://*.workers.dev|https://*) ;;
+            *) echo "worker_url must be an HTTPS URL"; exit 1 ;;
+          esac
+          /usr/libexec/PlistBuddy -c "Print" /dev/null >/dev/null 2>&1 || true
+          sed -i '' "s|#define SILEC_WORKER_URL @\"\\"|#define SILEC_WORKER_URL @\"$WORKER_URL\"|" tweak/Tweak.xm
+          make -C tweak package
+          mkdir -p output
+          cp tweak/.theos/obj/debug/SiLecKey.dylib output/SiLecKey.dylib 2>/dev/null || find tweak/.theos -name 'SiLecKey.dylib' -exec cp {} output/SiLecKey.dylib \;
+          test -s output/SiLecKey.dylib
+
+      - name: Upload dylib artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Si-Lec-Dylib
+          path: output/SiLecKey.dylib
+          if-no-files-found: error
+          retention-days: 14
