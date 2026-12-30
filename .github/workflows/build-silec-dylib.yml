@@ -1,12 +1,11 @@
 name: Build Si Lếc Dylib
 
 on:
+  push:
+    paths:
+      - "tweak/**"
+      - ".github/workflows/build-silec-dylib.yml"
   workflow_dispatch:
-    inputs:
-      worker_url:
-        description: "Cloudflare Worker base URL (HTTPS, without /api/verify)"
-        required: true
-        type: string
 
 jobs:
   build:
@@ -17,35 +16,14 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Checkout Theos
-        uses: actions/checkout@v4
-        with:
-          repository: theos/theos
-          ref: master
-          path: theos
-
-      - name: Install toolchain and SDKs
+      - name: Install Theos and SDKs
         run: |
           brew install ldid dpkg
+          git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
           git clone --depth 1 https://github.com/theos/sdks.git "$THEOS/sdks"
 
-      - name: Configure endpoint and build
-        env:
-          WORKER_URL: ${{ inputs.worker_url }}
+      - name: Build dylib
         run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          from urllib.parse import urlparse
-          value = os.environ["WORKER_URL"].strip().rstrip("/")
-          parsed = urlparse(value)
-          if parsed.scheme != "https" or not parsed.netloc or parsed.path:
-              raise SystemExit("Enter the HTTPS Worker base URL only, without a path.")
-          path = Path("tweak/Tweak.xm")
-          source = path.read_text()
-          source = source.replace('#define SILEC_WORKER_URL @""', '#define SILEC_WORKER_URL @"' + value + '"')
-          path.write_text(source)
-          PY
           make -C tweak package
           mkdir -p output
           find tweak/.theos -name 'SiLecKey.dylib' -exec cp {} output/SiLecKey.dylib \;
