@@ -11,11 +11,11 @@ on:
 
 concurrency:
   group: silec-dylib-build
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-14
     timeout-minutes: 30
     env:
       THEOS: ${{ github.workspace }}/theos
