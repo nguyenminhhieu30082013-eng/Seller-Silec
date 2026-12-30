@@ -3,7 +3,7 @@
 #import <Security/Security.h>
 
 #ifndef SILEC_WORKER_URL
-#define SILEC_WORKER_URL @""
+#define SILEC_WORKER_URL @"https://seller-silec.hk5ypn8wvy-437.workers.dev"
 #endif
 
 static NSString * const kSilecWorkerURL = SILEC_WORKER_URL;
