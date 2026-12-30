@@ -4,45 +4,51 @@ on:
   workflow_dispatch:
     inputs:
       worker_url:
-        description: "Cloudflare Worker base URL (for example https://seller-silec.example.workers.dev)"
+        description: "Cloudflare Worker base URL (HTTPS, without /api/verify)"
         required: true
         type: string
 
 jobs:
   build:
     runs-on: macos-14
+    env:
+      THEOS: ${{ github.workspace }}/theos
     steps:
-      - name: Checkout
+      - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Install Theos
+      - name: Checkout Theos
         uses: actions/checkout@v4
         with:
           repository: theos/theos
           ref: master
           path: theos
 
-      - name: Install toolchain
+      - name: Install toolchain and SDKs
         run: |
-          brew install ldid
+          brew install ldid dpkg
           git clone --depth 1 https://github.com/theos/sdks.git "$THEOS/sdks"
-        env:
-          THEOS: ${{ github.workspace }}/theos
 
-      - name: Validate Worker URL and build
+      - name: Configure endpoint and build
         env:
-          THEOS: ${{ github.workspace }}/theos
           WORKER_URL: ${{ inputs.worker_url }}
         run: |
-          case "$WORKER_URL" in
-            https://*.workers.dev|https://*) ;;
-            *) echo "worker_url must be an HTTPS URL"; exit 1 ;;
-          esac
-          /usr/libexec/PlistBuddy -c "Print" /dev/null >/dev/null 2>&1 || true
-          sed -i '' "s|#define SILEC_WORKER_URL @\"\\"|#define SILEC_WORKER_URL @\"$WORKER_URL\"|" tweak/Tweak.xm
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from urllib.parse import urlparse
+          value = os.environ["WORKER_URL"].strip().rstrip("/")
+          parsed = urlparse(value)
+          if parsed.scheme != "https" or not parsed.netloc or parsed.path:
+              raise SystemExit("Enter the HTTPS Worker base URL only, without a path.")
+          path = Path("tweak/Tweak.xm")
+          source = path.read_text()
+          source = source.replace('#define SILEC_WORKER_URL @""', '#define SILEC_WORKER_URL @"' + value + '"')
+          path.write_text(source)
+          PY
           make -C tweak package
           mkdir -p output
-          cp tweak/.theos/obj/debug/SiLecKey.dylib output/SiLecKey.dylib 2>/dev/null || find tweak/.theos -name 'SiLecKey.dylib' -exec cp {} output/SiLecKey.dylib \;
+          find tweak/.theos -name 'SiLecKey.dylib' -exec cp {} output/SiLecKey.dylib \;
           test -s output/SiLecKey.dylib
 
       - name: Upload dylib artifact
