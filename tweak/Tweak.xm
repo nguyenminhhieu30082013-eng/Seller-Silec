@@ -1,86 +1,82 @@
 #import <UIKit/UIKit.h>
 #import <Foundation/Foundation.h>
-#import <Security/Security.h>
+#import <WebKit/WebKit.h>
 
-#ifndef SILEC_WORKER_URL
-#define SILEC_WORKER_URL @"https://seller-silec.hk5ypn8wvy-437.workers.dev"
-#endif
-
-static NSString * const kSilecWorkerURL = SILEC_WORKER_URL;
+static NSString * const kSilecWorkerURL = @"https://seller-silec.hk5ypn8wvy-437.workers.dev/";
 static NSString * const kSilecDefaultsKey = @"silec.key.verified";
-static NSString * const kSilecDeviceKey = @"silec.device.id";
 static BOOL gSilecPromptVisible = NO;
 
-static NSString *SilecDeviceID(void) {
-    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
-    NSString *value = [defaults stringForKey:kSilecDeviceKey];
-    if (value.length) return value;
-    value = NSUUID.UUID.UUIDString;
-    [defaults setObject:value forKey:kSilecDeviceKey];
-    [defaults synchronize];
-    return value;
+@interface SilecAuthController : UIViewController <WKNavigationDelegate, WKScriptMessageHandler>
+@property(nonatomic,strong) WKWebView *webView;
+@end
+
+@implementation SilecAuthController
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.view.backgroundColor = [UIColor colorWithRed:9.0/255.0 green:4.0/255.0 blue:20.0/255.0 alpha:1.0];
+
+    WKWebViewConfiguration *configuration = [WKWebViewConfiguration new];
+    WKUserContentController *content = [WKUserContentController new];
+    [content addScriptMessageHandler:self name:@"silecAuth"];
+    configuration.userContentController = content;
+
+    self.webView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
+    self.webView.translatesAutoresizingMaskIntoConstraints = NO;
+    self.webView.navigationDelegate = self;
+    self.webView.opaque = NO;
+    self.webView.backgroundColor = self.view.backgroundColor;
+    self.webView.scrollView.backgroundColor = self.view.backgroundColor;
+    self.webView.scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
+    [self.view addSubview:self.webView];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [self.webView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [self.webView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [self.webView.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [self.webView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor]
+    ]];
+
+    NSURL *url = [NSURL URLWithString:kSilecWorkerURL];
+    if (url) [self.webView loadRequest:[NSURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:30]];
 }
+- (void)userContentController:(WKUserContentController *)userContentController didReceiveScriptMessage:(WKScriptMessage *)message {
+    if (![message.name isEqualToString:@"silecAuth"]) return;
+    if (![message.body isKindOfClass:NSDictionary.class] || ![message.body[@"ok"] boolValue]) return;
+    [NSUserDefaults.standardUserDefaults setBool:YES forKey:kSilecDefaultsKey];
+    [NSUserDefaults.standardUserDefaults synchronize];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self dismissViewControllerAnimated:YES completion:^{ gSilecPromptVisible = NO; }];
+    });
+}
+- (void)dealloc {
+    [_webView.configuration.userContentController removeScriptMessageHandlerForName:@"silecAuth"];
+}
+@end
 
 static UIViewController *SilecTopController(void) {
-    UIWindow *window = nil;
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
-        if (scene.activationState != UISceneActivationStateForegroundActive) continue;
-        if ([scene isKindOfClass:UIWindowScene.class]) {
-            for (UIWindow *candidate in ((UIWindowScene *)scene).windows) {
-                if (candidate.isKeyWindow) { window = candidate; break; }
-            }
+        if (scene.activationState != UISceneActivationStateForegroundActive || ![scene isKindOfClass:UIWindowScene.class]) continue;
+        for (UIWindow *window in ((UIWindowScene *)scene).windows) {
+            if (!window.isKeyWindow || !window.rootViewController) continue;
+            UIViewController *top = window.rootViewController;
+            while (top.presentedViewController) top = top.presentedViewController;
+            return top;
         }
-        if (window) break;
     }
-    UIViewController *vc = window.rootViewController;
-    while (vc.presentedViewController) vc = vc.presentedViewController;
-    return vc;
+    return nil;
 }
 
 static void SilecShowPrompt(void);
-static void SilecSchedulePrompt(NSUInteger attempt);
-
-static void SilecVerify(NSString *key, void (^completion)(BOOL, NSString *)) {
-    if (kSilecWorkerURL.length == 0) {
-        completion(NO, @"Chưa cấu hình Worker URL trong bản build GitHub Actions.");
-        return;
-    }
-    NSURL *url = [NSURL URLWithString:[kSilecWorkerURL stringByAppendingString:@"/api/verify"]];
-    if (!url) { completion(NO, @"Worker URL không hợp lệ."); return; }
-    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url];
-    request.HTTPMethod = @"POST";
-    request.timeoutInterval = 20;
-    [request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
-    NSDictionary *body = @{@"key": key, @"deviceId": SilecDeviceID()};
-    request.HTTPBody = [NSJSONSerialization dataWithJSONObject:body options:0 error:nil];
-    [[[NSURLSession sharedSession] dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-            if (error || !data) { completion(NO, error.localizedDescription ?: @"Không kết nối được máy chủ."); return; }
-            NSHTTPURLResponse *http = (NSHTTPURLResponse *)response;
-            NSDictionary *json = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
-            BOOL ok = [json[@"ok"] respondsToSelector:@selector(boolValue)] && [json[@"ok"] boolValue] && http.statusCode >= 200 && http.statusCode < 300;
-            NSString *message = [json[@"message"] isKindOfClass:NSString.class] ? json[@"message"] : (ok ? @"Xác thực thành công." : @"KEY không hợp lệ hoặc đã hết hạn.");
-            if (ok) {
-                [NSUserDefaults.standardUserDefaults setBool:YES forKey:kSilecDefaultsKey];
-                [NSUserDefaults.standardUserDefaults synchronize];
-            }
-            completion(ok, message);
-        });
-    }] resume];
-}
-
 static void SilecSchedulePrompt(NSUInteger attempt) {
-    if (attempt > 60 || gSilecPromptVisible ||
+    if (attempt > 120 || gSilecPromptVisible ||
         [NSUserDefaults.standardUserDefaults boolForKey:kSilecDefaultsKey]) return;
-
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)),
-                   dispatch_get_main_queue(), ^{
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) {
             SilecSchedulePrompt(attempt + 1);
             return;
         }
         UIViewController *top = SilecTopController();
-        if (!top || top.isBeingPresented || top.presentedViewController) {
+        if (!top || top.isBeingPresented || top.isBeingDismissed || top.presentedViewController) {
             SilecSchedulePrompt(attempt + 1);
             return;
         }
@@ -91,40 +87,11 @@ static void SilecSchedulePrompt(NSUInteger attempt) {
 static void SilecShowPrompt(void) {
     if (gSilecPromptVisible || [NSUserDefaults.standardUserDefaults boolForKey:kSilecDefaultsKey]) return;
     UIViewController *top = SilecTopController();
-    if (!top || top.isBeingPresented || top.presentedViewController) {
-        SilecSchedulePrompt(0);
-        return;
-    }
+    if (!top || top.presentedViewController) { SilecSchedulePrompt(1); return; }
     gSilecPromptVisible = YES;
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Si Lếc · Xác thực KEY" message:@"Nhập KEY để tiếp tục sử dụng ứng dụng." preferredStyle:UIAlertControllerStyleAlert];
-    [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
-        field.placeholder = @"Nhập KEY";
-        field.autocapitalizationType = UITextAutocapitalizationTypeAllCharacters;
-        field.autocorrectionType = UITextAutocorrectionTypeNo;
-        field.clearButtonMode = UITextFieldViewModeWhileEditing;
-    }];
-    UIAlertAction *verify = [UIAlertAction actionWithTitle:@"Xác thực" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-        NSString *key = alert.textFields.firstObject.text ?: @"";
-        if (key.length == 0) { gSilecPromptVisible = NO; SilecShowPrompt(); return; }
-        UIAlertController *loading = [UIAlertController alertControllerWithTitle:@"Si Lếc" message:@"Đang xác thực KEY..." preferredStyle:UIAlertControllerStyleAlert];
-        [top presentViewController:loading animated:YES completion:nil];
-        SilecVerify(key, ^(BOOL ok, NSString *message) {
-            [loading dismissViewControllerAnimated:YES completion:^{
-                gSilecPromptVisible = NO;
-                if (ok) {
-                    UIAlertController *done = [UIAlertController alertControllerWithTitle:@"✓ KEY hợp lệ" message:message preferredStyle:UIAlertControllerStyleAlert];
-                    [done addAction:[UIAlertAction actionWithTitle:@"Tiếp tục" style:UIAlertActionStyleDefault handler:nil]];
-                    [top presentViewController:done animated:YES completion:nil];
-                } else {
-                    UIAlertController *failed = [UIAlertController alertControllerWithTitle:@"Không thể xác thực" message:message preferredStyle:UIAlertControllerStyleAlert];
-                    [failed addAction:[UIAlertAction actionWithTitle:@"Thử lại" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) { SilecShowPrompt(); }]];
-                    [top presentViewController:failed animated:YES completion:nil];
-                }
-            }];
-        });
-    }];
-    [alert addAction:verify];
-    [top presentViewController:alert animated:YES completion:nil];
+    SilecAuthController *auth = [SilecAuthController new];
+    auth.modalPresentationStyle = UIModalPresentationFullScreen;
+    [top presentViewController:auth animated:NO completion:nil];
 }
 
 %ctor {
@@ -133,8 +100,6 @@ static void SilecShowPrompt(void) {
         [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
             SilecSchedulePrompt(0);
         }];
-        dispatch_async(dispatch_get_main_queue(), ^{
-            SilecSchedulePrompt(0);
-        });
+        dispatch_async(dispatch_get_main_queue(), ^{ SilecSchedulePrompt(0); });
     }
 }
