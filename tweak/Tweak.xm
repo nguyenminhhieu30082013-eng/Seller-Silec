@@ -38,6 +38,7 @@ static UIViewController *SilecTopController(void) {
 }
 
 static void SilecShowPrompt(void);
+static void SilecSchedulePrompt(NSUInteger attempt);
 
 static void SilecVerify(NSString *key, void (^completion)(BOOL, NSString *)) {
     if (kSilecWorkerURL.length == 0) {
@@ -68,10 +69,32 @@ static void SilecVerify(NSString *key, void (^completion)(BOOL, NSString *)) {
     }] resume];
 }
 
+static void SilecSchedulePrompt(NSUInteger attempt) {
+    if (attempt > 60 || gSilecPromptVisible ||
+        [NSUserDefaults.standardUserDefaults boolForKey:kSilecDefaultsKey]) return;
+
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) {
+            SilecSchedulePrompt(attempt + 1);
+            return;
+        }
+        UIViewController *top = SilecTopController();
+        if (!top || top.isBeingPresented || top.presentedViewController) {
+            SilecSchedulePrompt(attempt + 1);
+            return;
+        }
+        SilecShowPrompt();
+    });
+}
+
 static void SilecShowPrompt(void) {
     if (gSilecPromptVisible || [NSUserDefaults.standardUserDefaults boolForKey:kSilecDefaultsKey]) return;
     UIViewController *top = SilecTopController();
-    if (!top || top.isBeingPresented || top.presentedViewController) return;
+    if (!top || top.isBeingPresented || top.presentedViewController) {
+        SilecSchedulePrompt(0);
+        return;
+    }
     gSilecPromptVisible = YES;
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Si Lếc · Xác thực KEY" message:@"Nhập KEY để tiếp tục sử dụng ứng dụng." preferredStyle:UIAlertControllerStyleAlert];
     [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
@@ -108,8 +131,10 @@ static void SilecShowPrompt(void) {
     @autoreleasepool {
         if (![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.mobile.silecbanfile"]) return;
         [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ SilecShowPrompt(); });
+            SilecSchedulePrompt(0);
         }];
-        dispatch_async(dispatch_get_main_queue(), ^{ SilecShowPrompt(); });
+        dispatch_async(dispatch_get_main_queue(), ^{
+            SilecSchedulePrompt(0);
+        });
     }
 }
