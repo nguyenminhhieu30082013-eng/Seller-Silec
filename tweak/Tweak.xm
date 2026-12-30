@@ -5,6 +5,8 @@
 static NSString * const kSilecWorkerURL = @"https://seller-silec.hk5ypn8wvy-437.workers.dev/";
 static NSString * const kSilecDefaultsKey = @"silec.key.verified";
 static BOOL gSilecPromptVisible = NO;
+static UIWindow *gSilecAuthWindow = nil;
+static __weak UIWindow *gSilecPreviousKeyWindow = nil;
 
 @interface SilecAuthController : UIViewController <WKNavigationDelegate, WKScriptMessageHandler>
 @property(nonatomic,strong) WKWebView *webView;
@@ -45,7 +47,13 @@ static BOOL gSilecPromptVisible = NO;
     [NSUserDefaults.standardUserDefaults setBool:YES forKey:kSilecDefaultsKey];
     [NSUserDefaults.standardUserDefaults synchronize];
     dispatch_async(dispatch_get_main_queue(), ^{
-        [self dismissViewControllerAnimated:YES completion:^{ gSilecPromptVisible = NO; }];
+        [self.webView.configuration.userContentController removeScriptMessageHandlerForName:@"silecAuth"];
+        gSilecAuthWindow.hidden = YES;
+        gSilecAuthWindow.rootViewController = nil;
+        gSilecAuthWindow = nil;
+        [gSilecPreviousKeyWindow makeKeyAndVisible];
+        gSilecPreviousKeyWindow = nil;
+        gSilecPromptVisible = NO;
     });
 }
 - (void)dealloc {
@@ -75,8 +83,14 @@ static void SilecSchedulePrompt(NSUInteger attempt) {
             SilecSchedulePrompt(attempt + 1);
             return;
         }
-        UIViewController *top = SilecTopController();
-        if (!top || top.isBeingPresented || top.isBeingDismissed || top.presentedViewController) {
+        BOOL hasActiveScene = NO;
+        for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+            if ([scene isKindOfClass:UIWindowScene.class] && scene.activationState == UISceneActivationStateForegroundActive) {
+                hasActiveScene = YES;
+                break;
+            }
+        }
+        if (!hasActiveScene) {
             SilecSchedulePrompt(attempt + 1);
             return;
         }
@@ -86,12 +100,27 @@ static void SilecSchedulePrompt(NSUInteger attempt) {
 
 static void SilecShowPrompt(void) {
     if (gSilecPromptVisible || [NSUserDefaults.standardUserDefaults boolForKey:kSilecDefaultsKey]) return;
-    UIViewController *top = SilecTopController();
-    if (!top || top.presentedViewController) { SilecSchedulePrompt(1); return; }
+    UIWindowScene *activeScene = nil;
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+        if ([scene isKindOfClass:UIWindowScene.class] && scene.activationState == UISceneActivationStateForegroundActive) {
+            activeScene = (UIWindowScene *)scene;
+            break;
+        }
+    }
+    if (!activeScene) { SilecSchedulePrompt(1); return; }
+
+    gSilecPreviousKeyWindow = nil;
+    for (UIWindow *window in activeScene.windows) {
+        if (window.isKeyWindow) { gSilecPreviousKeyWindow = window; break; }
+    }
+
     gSilecPromptVisible = YES;
     SilecAuthController *auth = [SilecAuthController new];
-    auth.modalPresentationStyle = UIModalPresentationFullScreen;
-    [top presentViewController:auth animated:NO completion:nil];
+    gSilecAuthWindow = [[UIWindow alloc] initWithWindowScene:activeScene];
+    gSilecAuthWindow.frame = activeScene.coordinateSpace.bounds;
+    gSilecAuthWindow.windowLevel = UIWindowLevelAlert + 1;
+    gSilecAuthWindow.rootViewController = auth;
+    [gSilecAuthWindow makeKeyAndVisible];
 }
 
 %ctor {
