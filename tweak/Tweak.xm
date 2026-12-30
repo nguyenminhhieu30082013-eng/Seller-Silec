@@ -55,7 +55,7 @@ static BOOL gSilecPromptVisible = NO;
 
 static UIViewController *SilecTopController(void) {
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
-        if (scene.activationState != UISceneActivationStateForegroundActive || ![scene isKindOfClass:UIWindowScene.class]) continue;
+        if ((scene.activationState != UISceneActivationStateForegroundActive && scene.activationState != UISceneActivationStateForegroundInactive) || ![scene isKindOfClass:UIWindowScene.class]) continue;
         for (UIWindow *window in ((UIWindowScene *)scene).windows) {
             if (!window.isKeyWindow || !window.rootViewController) continue;
             UIViewController *top = window.rootViewController;
@@ -93,6 +93,18 @@ static void SilecShowPrompt(void) {
     auth.modalPresentationStyle = UIModalPresentationFullScreen;
     [top presentViewController:auth animated:NO completion:nil];
 }
+
+
+%hook UIWindow
+- (void)makeKeyAndVisible {
+    %orig;
+    if (![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.mobile.silecbanfile"]) return;
+    // Present the full-screen KEY gate in the same launch call stack, before the
+    // first normal app frame can be interacted with or displayed.
+    SilecShowPrompt();
+}
+%end
+
 
 %ctor {
     @autoreleasepool {
