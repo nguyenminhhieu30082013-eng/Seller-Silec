@@ -25,8 +25,7 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential clang lld make perl python3 git curl fakeroot dpkg-dev rsync xz-utils ldid
+          brew install ldid dpkg
 
       - name: Install Theos and SDKs
         run: |
