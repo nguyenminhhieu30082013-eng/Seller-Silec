@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       THEOS: ${{ github.workspace }}/theos
@@ -25,8 +25,8 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          brew update
-          brew install ldid dpkg
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang lld make perl python3 git curl fakeroot dpkg-dev rsync xz-utils ldid
 
       - name: Install Theos and SDKs
         run: |
