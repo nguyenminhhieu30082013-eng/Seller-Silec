@@ -34,13 +34,18 @@ jobs:
           DYLIB="$(find tweak/.theos -type f -name 'SiLecKey.dylib' -print -quit)"
           test -n "$DYLIB"
           cp "$DYLIB" output/SiLecKey.dylib
+          PLIST="$(find tweak/.theos -type f -name 'SiLecKey.plist' -print -quit)"
+          test -n "$PLIST"
+          cp "$PLIST" output/SiLecKey.plist
           test -s output/SiLecKey.dylib
+          test -s output/SiLecKey.plist
           file output/SiLecKey.dylib
+          plutil -lint output/SiLecKey.plist
 
       - name: Upload dylib artifact
         uses: actions/upload-artifact@v4
         with:
           name: Si-Lec-Dylib
-          path: output/SiLecKey.dylib
+          path: output/
           if-no-files-found: error
           retention-days: 14
