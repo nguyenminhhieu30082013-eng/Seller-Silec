@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090414">
+<meta name="description" content="Si Lếc — trang xác thực KEY dùng chung hệ thống Tịnh Bất Lực.">
+<title>Si Lếc · Xác thực KEY</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#090414;--purple:#a66bff;--lav:#dfcaff;--muted:#aa9abd;--line:rgba(205,170,255,.25);--red:#ff819b;--green:#8df0b7}
+*{box-sizing:border-box}html,body{min-height:100%;margin:0}
+body{font-family:"Be Vietnam Pro",system-ui,sans-serif;color:#f7f1ff;background:radial-gradient(ellipse at 50% 0%,rgba(117,55,220,.32),transparent 48%),radial-gradient(ellipse at 100% 80%,rgba(75,25,135,.2),transparent 42%),var(--bg);padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);display:grid;place-items:center;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(120deg,transparent 48%,rgba(190,140,255,.12) 49%,transparent 50%);background-size:180px 180px;animation:drift 18s linear infinite}
+@keyframes drift{to{background-position:360px 180px}}
+.wrap{position:relative;width:min(100%,460px);padding:28px 0}.brand{text-align:center;margin:0 0 25px}
+.logo{width:72px;height:72px;margin:0 auto 15px;border-radius:23px;border:1px solid rgba(222,196,255,.6);display:grid;place-items:center;font-size:34px;background:linear-gradient(145deg,#42216d,#130a25);box-shadow:0 0 42px rgba(157,87,255,.34),inset 0 1px rgba(255,255,255,.2);animation:float 3.5s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-5px);box-shadow:0 0 58px rgba(157,87,255,.52)}}
+.brand h1{font-size:clamp(27px,7vw,36px);line-height:1.2;margin:0;letter-spacing:-.7px;background:linear-gradient(100deg,#fff,#d9baff 55%,#a56aff);background-clip:text;-webkit-background-clip:text;color:transparent}
+.brand p{margin:8px 0 0;color:var(--muted);font-size:10px;letter-spacing:3px;font-weight:700}
+.card{position:relative;padding:25px;border:1px solid rgba(211,177,255,.38);border-radius:25px;background:linear-gradient(145deg,rgba(37,18,66,.94),rgba(13,7,27,.97));box-shadow:0 24px 80px rgba(0,0,0,.48),0 0 35px rgba(141,75,230,.16),inset 0 1px rgba(255,255,255,.09);overflow:hidden}
+.card:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 25%,rgba(255,255,255,.045) 48%,transparent 70%);transform:translateX(-100%);animation:sheen 7s ease-in-out infinite}
+@keyframes sheen{55%,100%{transform:translateX(100%)}}
+.head{display:flex;gap:13px;align-items:center;margin-bottom:22px}.shield{width:48px;height:48px;flex:none;border-radius:15px;display:grid;place-items:center;font-size:23px;color:#e8d7ff;background:rgba(157,91,255,.17);border:1px solid var(--line);box-shadow:0 0 22px rgba(157,91,255,.16)}
+h2{font-size:19px;margin:0 0 4px}.sub{font-size:12px;color:var(--muted);margin:0;line-height:1.6}
+label{display:block;font-size:11px;color:#d7c6ef;font-weight:700;letter-spacing:.7px;margin:0 0 9px}
+input{width:100%;height:56px;border:1px solid rgba(211,177,255,.27);border-radius:14px;background:rgba(5,3,14,.7);color:#fff;padding:0 15px;font:600 14px "Be Vietnam Pro",sans-serif;letter-spacing:.3px;outline:none}
+input::placeholder{color:#77678e;font-weight:400}input:focus{border-color:#c69aff;box-shadow:0 0 0 3px rgba(166,107,255,.17),0 0 25px rgba(166,107,255,.16)}
+button{width:100%;height:56px;margin-top:13px;border:1px solid #d8bcff;border-radius:14px;background:linear-gradient(110deg,#bd8aff,#8244e6 55%,#6129c3);color:white;font:800 13px "Be Vietnam Pro",sans-serif;letter-spacing:.6px;cursor:pointer;box-shadow:0 10px 28px rgba(132,65,225,.34),inset 0 1px rgba(255,255,255,.35);position:relative;overflow:hidden;transition:transform .18s,filter .18s}
+button:after{content:"";position:absolute;top:0;left:-55%;width:35%;height:100%;transform:skewX(-20deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:shine 3.4s ease-in-out infinite}
+@keyframes shine{55%,100%{left:130%}}button:active{transform:scale(.98)}button:disabled{opacity:.65;cursor:wait}
+.status{min-height:22px;margin:13px 2px 0;font-size:12px;line-height:1.6;color:var(--muted)}.status.ok{color:var(--green)}.status.err{color:var(--red)}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.info div{padding:12px;border:1px solid rgba(211,177,255,.13);border-radius:13px;background:rgba(255,255,255,.025)}.info b{display:block;font-size:10px;color:#e6d7f8;margin-bottom:4px}.info span{font-size:10px;color:var(--muted)}
+.contact{display:block;text-align:center;margin-top:16px;padding:13px;border:1px solid rgba(211,177,255,.2);border-radius:13px;color:#e7d7fa;text-decoration:none;font-size:12px;font-weight:600;background:rgba(255,255,255,.035)}
+footer{text-align:center;margin-top:20px;color:#76678c;font-size:9px;letter-spacing:1.5px}
+@media(max-width:380px){.card{padding:20px}.info{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body><main class="wrap">
+<header class="brand"><div class="logo" aria-hidden="true">🪽</div><h1>Si Lếc</h1><p>SECURE KEY VERIFICATION</p></header>
+<section class="card" aria-labelledby="title">
+<div class="head"><div class="shield" aria-hidden="true">♢</div><div><h2 id="title">Xác thực KEY</h2><p class="sub">Nhập mã KEY được cấp từ hệ thống Tịnh Bất Lực.</p></div></div>
+<form id="verify-form" autocomplete="off">
+<label for="key">MÃ KEY CỦA BẠN</label>
+<input id="key" name="key" type="text" maxlength="200" placeholder="TinhBatLuc-App-xxxxx" spellcheck="false" autocapitalize="off" autocomplete="off" required>
+<button id="submit" type="submit">XÁC THỰC KEY →</button>
+<p class="status" id="status" role="status" aria-live="polite">Dữ liệu KEY được kiểm tra trực tiếp trong kho dùng chung.</p>
+</form>
+<div class="info"><div><b>KHO KEY DÙNG CHUNG</b><span>Đồng bộ với Admin KEY Tịnh Bất Lực</span></div><div><b>RÀNG BUỘC THIẾT BỊ</b><span>Tuân theo trạng thái KEY trên máy chủ</span></div></div>
+<a class="contact" href="https://zalo.me/84362627341" target="_blank" rel="noopener">Cần hỗ trợ? Liên hệ Tịnh Bất Lực qua Zalo ↗</a>
+</section><footer>© 2026 SI LẾC · POWERED BY TỊNH BẤT LỰC</footer></main>
+<script>
+(function(){
+ const form=document.getElementById("verify-form"),field=document.getElementById("key"),button=document.getElementById("submit"),status=document.getElementById("status");
+ const DEVICE_KEY="si-lec.device.id";
+ function getDeviceId(){
+  let id="";try{id=localStorage.getItem(DEVICE_KEY)||"";}catch(_){}
+  if(!/^[a-f0-9]{48,128}$/i.test(id)){
+   const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);
+   id=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+   try{localStorage.setItem(DEVICE_KEY,id);}catch(_){}
+  }return id;
+ }
+ form.addEventListener("submit",async event=>{
+  event.preventDefault();const key=field.value.trim();
+  if(!key){status.className="status err";status.textContent="Vui lòng nhập mã KEY.";return;}
+  button.disabled=true;button.textContent="ĐANG KIỂM TRA...";
+  status.className="status";status.textContent="Đang kiểm tra KEY trong kho dữ liệu dùng chung...";
+  try{
+   const response=await fetch("/api/verify",{method:"POST",cache:"no-store",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({key,deviceId:getDeviceId()})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||data.ok!==true)throw new Error(data.message||"KEY không hợp lệ hoặc đã hết hạn.");
+   status.className="status ok";status.textContent=data.message||"Xác thực KEY thành công.";
+   button.textContent="XÁC THỰC THÀNH CÔNG ✓";
+  }catch(error){
+   status.className="status err";status.textContent=error&&error.message?error.message:"Không thể kết nối máy chủ. Vui lòng thử lại.";
+   button.disabled=false;button.textContent="XÁC THỰC KEY →";
+  }
+ });
+})();
+</script></body></html>
