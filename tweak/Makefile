@@ -7,7 +7,7 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME := SiLecKey
 SiLecKey_FILES := Tweak.xm
 SiLecKey_CFLAGS := -fobjc-arc -Wno-error=deprecated-declarations
-SiLecKey_FRAMEWORKS := UIKit Foundation Security
+SiLecKey_FRAMEWORKS := UIKit Foundation WebKit
 SiLecKey_PRIVATE_FRAMEWORKS :=
 
 INSTALL_TARGET_PROCESSES := silecbanfile
