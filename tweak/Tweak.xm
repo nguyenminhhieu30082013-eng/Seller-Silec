@@ -18,6 +18,7 @@ static BOOL gSilecPromptVisible = NO;
     WKWebViewConfiguration *configuration = [WKWebViewConfiguration new];
     WKUserContentController *content = [WKUserContentController new];
     [content addScriptMessageHandler:self name:@"silecAuth"];
+    [content addScriptMessageHandler:self name:@"silecEnter"];
     configuration.userContentController = content;
 
     self.webView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
@@ -40,13 +41,18 @@ static BOOL gSilecPromptVisible = NO;
     if (url) [self.webView loadRequest:[NSURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:30]];
 }
 - (void)userContentController:(WKUserContentController *)userContentController didReceiveScriptMessage:(WKScriptMessage *)message {
+    if ([message.name isEqualToString:@"silecEnter"]) {
+        if ([NSUserDefaults.standardUserDefaults boolForKey:kSilecDefaultsKey]) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [self dismissViewControllerAnimated:YES completion:^{ gSilecPromptVisible = NO; }];
+            });
+        }
+        return;
+    }
     if (![message.name isEqualToString:@"silecAuth"]) return;
     if (![message.body isKindOfClass:NSDictionary.class] || ![message.body[@"ok"] boolValue]) return;
     [NSUserDefaults.standardUserDefaults setBool:YES forKey:kSilecDefaultsKey];
     [NSUserDefaults.standardUserDefaults synchronize];
-    dispatch_async(dispatch_get_main_queue(), ^{
-        [self showEnterAppButton];
-    });
 }
 
 - (void)showEnterAppButton {
@@ -96,6 +102,7 @@ static BOOL gSilecPromptVisible = NO;
 
 - (void)dealloc {
     [_webView.configuration.userContentController removeScriptMessageHandlerForName:@"silecAuth"];
+    [_webView.configuration.userContentController removeScriptMessageHandlerForName:@"silecEnter"];
 }
 @end
 
