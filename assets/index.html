@@ -73,7 +73,20 @@ footer{text-align:center;margin-top:20px;color:#76678c;font-size:9px;letter-spac
    const data=await response.json().catch(()=>({}));
    if(!response.ok||data.ok!==true)throw new Error(data.message||"KEY không hợp lệ hoặc đã hết hạn.");
    status.className="status ok";status.textContent=data.message||"Xác thực KEY thành công.";
-   button.textContent="XÁC THỰC THÀNH CÔNG ✓";
+   const enter=document.createElement("button");
+   enter.type="button";
+   enter.id="enter-app";
+   enter.textContent="VÀO APP →";
+   enter.addEventListener("click",()=>{
+    if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.silecEnter){
+     window.webkit.messageHandlers.silecEnter.postMessage({enter:true});
+    }else{
+     status.className="status ok";
+     status.textContent="KEY hợp lệ. Hãy mở ứng dụng Si Lếc để tiếp tục.";
+    }
+   });
+   button.hidden=true;
+   button.insertAdjacentElement("afterend",enter);
    if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.silecAuth){window.webkit.messageHandlers.silecAuth.postMessage({ok:true});}
   }catch(error){
    status.className="status err";status.textContent=error&&error.message?error.message:"Không thể kết nối máy chủ. Vui lòng thử lại.";
