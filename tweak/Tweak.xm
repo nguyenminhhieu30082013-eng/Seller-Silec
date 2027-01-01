@@ -45,9 +45,55 @@ static BOOL gSilecPromptVisible = NO;
     [NSUserDefaults.standardUserDefaults setBool:YES forKey:kSilecDefaultsKey];
     [NSUserDefaults.standardUserDefaults synchronize];
     dispatch_async(dispatch_get_main_queue(), ^{
-        [self dismissViewControllerAnimated:YES completion:^{ gSilecPromptVisible = NO; }];
+        [self showEnterAppButton];
     });
 }
+
+- (void)showEnterAppButton {
+    // Keep the verified screen visible until the user explicitly enters the app.
+    [self.webView removeFromSuperview];
+    self.webView = nil;
+
+    self.view.backgroundColor = [UIColor colorWithRed:9.0/255.0 green:4.0/255.0 blue:20.0/255.0 alpha:1.0];
+
+    UILabel *title = [UILabel new];
+    title.translatesAutoresizingMaskIntoConstraints = NO;
+    title.text = @"KEY XÁC THỰC THÀNH CÔNG";
+    title.textColor = [UIColor colorWithRed:0.35 green:1.0 blue:0.62 alpha:1.0];
+    title.font = [UIFont boldSystemFontOfSize:20.0];
+    title.textAlignment = NSTextAlignmentCenter;
+    title.numberOfLines = 0;
+    [self.view addSubview:title];
+
+    UIButton *enterButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    enterButton.translatesAutoresizingMaskIntoConstraints = NO;
+    enterButton.backgroundColor = [UIColor colorWithRed:0.43 green:0.20 blue:0.92 alpha:1.0];
+    enterButton.layer.cornerRadius = 14.0;
+    enterButton.clipsToBounds = YES;
+    [enterButton setTitle:@"VÀO APP" forState:UIControlStateNormal];
+    [enterButton setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    enterButton.titleLabel.font = [UIFont boldSystemFontOfSize:18.0];
+    [enterButton addTarget:self action:@selector(enterAppTapped) forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:enterButton];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [title.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [title.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor constant:-42.0],
+        [title.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.view.leadingAnchor constant:24.0],
+        [title.trailingAnchor constraintLessThanOrEqualToAnchor:self.view.trailingAnchor constant:-24.0],
+        [enterButton.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:28.0],
+        [enterButton.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [enterButton.widthAnchor constraintEqualToConstant:220.0],
+        [enterButton.heightAnchor constraintEqualToConstant:54.0]
+    ]];
+}
+
+- (void)enterAppTapped {
+    [self dismissViewControllerAnimated:YES completion:^{
+        gSilecPromptVisible = NO;
+    }];
+}
+
 - (void)dealloc {
     [_webView.configuration.userContentController removeScriptMessageHandlerForName:@"silecAuth"];
 }
